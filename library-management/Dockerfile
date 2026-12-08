@@ -4,6 +4,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FLASK_DEBUG=0
 
+# Use the library's local time (Toronto). The slim image has no tzdata, so a
+# POSIX rule is used: EST/EDT with daylight saving from March to November.
+ENV TZ=EST5EDT,M3.2.0,M11.1.0
+
 WORKDIR /app
 
 COPY requirements.txt ./

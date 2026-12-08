@@ -115,9 +115,8 @@ docker run --rm -p 5000:5000 cisc327-a4 # running the docker image
 
 Alternatively, pull from dockerhub and run:
 ```bash
-
-docker pull dalawnchair/cisc-327-group-15_container:1.0
-docker run --rm -p 5000:5000 dalawnchair/cisc-327-group-15_container:1.0 
+docker pull dalawnchair/cisc-327-group-15_container:1.1
+docker run --rm -p 5000:5000 dalawnchair/cisc-327-group-15_container:1.1
 ```
 Stopping the docker container:
 ```bash
