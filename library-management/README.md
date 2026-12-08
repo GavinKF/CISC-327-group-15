@@ -99,3 +99,63 @@ the member is tried again when the next copy is returned.
 ```bash
 pytest
 ```
+
+
+### Docker 
+The docker settings are defined in the `Dockerfile` and `.dockerignore`.
+
+We house the docker image at [Dockerhub](https://hub.docker.com/r/dalawnchair/cisc-327-group-15_container).
+Here is a list of commands for setting it up:
+
+build locally and run:
+```bash 
+docker build -t cisc327-a4 . # building the docker image 
+docker run --rm -p 5000:5000 cisc327-a4 # running the docker image 
+```
+
+Alternatively, pull from dockerhub and run:
+```bash
+
+docker pull dalawnchair/cisc-327-group-15_container:1.0
+docker run --rm -p 5000:5000 dalawnchair/cisc-327-group-15_container:1.0 
+```
+Stopping the docker container:
+```bash
+## if already running in the terminal, you can press CTRL+C to stop it 
+## if you want to stop it when not in the same terminal,
+docker ps # produces a list of running containers 
+docker stop --rm <container_id_or_name> # stop and remove the container by its id
+```
+
+### E2E testing with Pytest-playwright
+
+Installation:
+```bash
+pip install pytest-playwright # should already be installed from requirements.txt
+python -m playwright install chromium
+```
+
+Tests:
+|  Scenario | Workflow and expected result |
+|---|---|
+|  Success | Add a book with two copies, verify its saved details after reloading, delete it, and verify it stays removed. |
+|  Invalid input | Submit a book with zero copies; verify browser validation blocks creation and the attempted book is absent. |
+| Success | Add a book and member, check out the book, verify its loan and reduced availability, return it, and verify its return date and restored availability. |
+|  Boundary | Lend a single-copy book to one member, attempt checkout for another, and verify the error, unchanged loan list, and zero availability. |
+
+
+Running the tests:
+
+In one terminal, run the application
+```bash
+source .venv/bin/activate
+python run.py
+```
+
+With the server running, open a second terminal:
+```bash
+source .venv/bin/activate
+python -m pytest tests/e2e --browser chromium --headed
+```
+The default server address is `http://127.0.0.1:5000`. To use another address, add `--base-url http://<ip_address>:<port>`. 
+
