@@ -1,0 +1,14 @@
+# Exclude everything, then include only build/runtime files.
+**
+!Dockerfile
+!requirements.txt
+!run.py
+!notification_service.py
+!app/
+!app/**
+
+# Exclude generated files and environment files inside app/.
+**/__pycache__/
+**/*.py[cod]
+**/.env
+**/.env.*
