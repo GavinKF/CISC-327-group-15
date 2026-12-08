@@ -96,6 +96,99 @@ the member is tried again when the next copy is returned.
 
 ## Tests
 
+Unit and API tests (no server needed; the E2E tests are skipped):
+
 ```bash
-pytest
+python -m pytest --ignore=tests/e2e
 ```
+
+## Prerequisites
+
+- Python 3.12 and the virtual environment from **Setup** (for running the app locally and the E2E tests)
+- Docker Desktop (Windows/macOS) or Docker Engine (Linux); check with `docker --version`
+- Playwright's Chromium browser for the E2E tests (see **E2E tests**)
+
+## Docker
+
+The image is defined by `Dockerfile` and `.dockerignore` in this folder. It uses
+the official `python:3.12-slim` image, installs `requirements.txt`, copies only
+`app/`, `run.py` and `notification_service.py`, and starts Flask on
+`0.0.0.0` port **5000** so it can be reached from the host. It sets `TZ` to
+Toronto time (EST/EDT) so dates such as loan and due dates match the library's
+local date instead of the container's default UTC.
+
+Run these from the `library-management/` folder:
+
+```bash
+docker build -t cisc327-a4 .                  # build the image
+docker run --rm -p 5000:5000 cisc327-a4       # run it; open http://127.0.0.1:5000
+```
+
+Stop the container with **Ctrl+C** in the terminal that runs it. From another
+terminal:
+
+```bash
+docker ps                      # find the container ID or name
+docker stop <container_id>     # stop it; --rm on docker run removes it afterwards
+```
+
+**Exposed port:** 5000 (container) mapped to 5000 (host). Stop any local
+`python run.py` first so port 5000 is free.
+
+**Data does not persist.** The app keeps all data in memory, so every book,
+member and loan is lost when the container stops; each `docker run` starts empty.
+
+### Docker Hub
+
+The image is published publicly at
+[dalawnchair/cisc-327-group-15_container](https://hub.docker.com/r/dalawnchair/cisc-327-group-15_container),
+so it can be pulled and run without building:
+
+```bash
+docker pull dalawnchair/cisc-327-group-15_container:1.1
+docker run --rm -p 5000:5000 dalawnchair/cisc-327-group-15_container:1.1
+```
+
+To publish a new version (after `docker login`):
+
+```bash
+docker tag cisc327-a4 <dockerhub-username>/cisc-327-group-15_container:<version>
+docker push <dockerhub-username>/cisc-327-group-15_container:<version>
+```
+
+## E2E tests (Playwright)
+
+Installation:
+
+```bash
+pip install -r requirements.txt            # includes pytest-playwright
+python -m playwright install chromium
+```
+
+| Member | Scenario | Workflow and expected result |
+|---|---|---|
+| John | Success | Add a book with two copies, verify its saved details after reloading, delete it, and verify it stays removed. |
+| John | Invalid input | Submit a book with zero copies; verify browser validation blocks creation and the attempted book is absent. |
+| Gavin | Success | Add a book and member, check out the book, verify its loan and reduced availability, return it, and verify its return date and restored availability. |
+| Gavin | Boundary | Lend a single-copy book to one member, attempt checkout for another, and verify the error, unchanged loan list, and zero availability. |
+
+Each test creates its own data with unique names, so the tests run independently
+on a fresh or already-used server.
+
+Running the tests: start the app in one terminal, either locally or in Docker:
+
+```bash
+python run.py                                  # local
+docker run --rm -p 5000:5000 cisc327-a4        # or Docker (stop the local app first)
+```
+
+With the app running, in a second terminal:
+
+```bash
+source .venv/bin/activate
+python -m pytest tests/e2e -v --headed
+```
+
+The default address is `http://127.0.0.1:5000`. To use another address, add
+`--base-url http://127.0.0.1:5001`. The same unchanged tests are used for the
+local and Docker runs.
