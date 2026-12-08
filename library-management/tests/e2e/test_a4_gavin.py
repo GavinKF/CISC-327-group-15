@@ -99,3 +99,28 @@ def test_check_out_and_return_book(page: Page, base_url):
     expect(availability(page, base, title)).to_have_text("2")
     page.reload()
     expect(page.get_by_role("row").filter(has_text=title).get_by_role("cell").nth(5)).to_have_text("2")
+
+
+def test_single_copy_cannot_be_lent_to_second_member(page: Page, base_url):
+    base = base_url or DEFAULT_URL
+    title = f"Emma {uuid4().hex}"
+    book_id = add_book(page, base, title, copies=1)
+    first = add_member(page, base, f"Alice {uuid4().hex[:8]}")
+    second = add_member(page, base, f"Bob {uuid4().hex[:8]}")
+
+    # The first member borrows the only copy.
+    check_out(page, base, book_id, first)
+    expect(loan_rows(page, book_id)).to_have_count(1)
+
+    # The second member tries to borrow the same book: boundary of zero copies.
+    check_out(page, base, book_id, second)
+    expect(page.locator("body")).to_have_text("No copies available; place a hold instead")
+
+    # The loan list is unchanged: still exactly one loan, held by the first member.
+    page.goto(f"{base}/ui/loans")
+    loans = loan_rows(page, book_id)
+    expect(loans).to_have_count(1)
+    expect(loans.get_by_role("cell").nth(2)).to_have_text(first)
+
+    # Availability stays at zero; it never goes negative.
+    expect(availability(page, base, title)).to_have_text("0")
